@@ -1,0 +1,318 @@
+﻿
+=================================================================
+  MINI-COURIER PLANNER - DAA Capstone Assignment
+  Student: Anshuman Jha | Roll No: 2501010110
+  K.R. Mangalam University | ETCCDA302 | Dr. Shweta Agarwal
+=================================================================
+
+=================================================================
+  PHASE 1 - COURIER PROBLEM DESIGN AND PLANNING
+=================================================================
+
+[PROBLEM STATEMENT]
+  Given a set of parcels (weight, value, deadline, priority,
+  destination) and a weighted city road graph, compute:
+    1. Prioritized parcel order (Sorting)
+    2. Optimal packing plan within van capacity (0-1 Knapsack DP)
+    3. Shortest delivery route visiting selected destinations
+       and returning to Depot (Dijkstra + Nearest-Neighbour TSP)
+
+[PARCEL ATTRIBUTES]
+  ID     Wt(kg)   Val(pts)   Dead(h)   Prio   Destination
+  ----------------------------------------------------------
+  P01    2        60         3         1      1 (Alpha St)
+  P02    3        100        5         2      4 (Delta Blvd)
+  P03    1        30         2         1      2 (Beta Ave)
+  P04    4        120        8         3      5 (Epsilon Ln)
+  P05    2        50         4         2      3 (Gamma Rd)
+  P06    5        150        6         3      6 (Zeta Dr)
+  P07    1        20         1         1      2 (Beta Ave)
+  P08    3        90         7         2      5 (Epsilon Ln)
+
+  Van Capacity : 10 kg
+
+[DELIVERY GRAPH NODES]
+  Node 0: Depot          [Depot (Start/End)]
+  Node 1: Alpha St       [Customer Delivery Point]
+  Node 2: Beta Ave       [Customer Delivery Point]
+  Node 3: Gamma Rd       [Customer Delivery Point]
+  Node 4: Delta Blvd     [Customer Delivery Point]
+  Node 5: Epsilon Ln     [Customer Delivery Point]
+  Node 6: Zeta Dr        [Customer Delivery Point]
+
+[EDGES (Undirected Weighted Roads)]
+  Depot           <->  Alpha St        : 4 km
+  Depot           <->  Beta Ave        : 2 km
+  Depot           <->  Gamma Rd        : 7 km
+  Alpha St        <->  Beta Ave        : 1 km
+  Alpha St        <->  Gamma Rd        : 5 km
+  Alpha St        <->  Delta Blvd      : 8 km
+  Beta Ave        <->  Gamma Rd        : 3 km
+  Beta Ave        <->  Epsilon Ln      : 6 km
+  Gamma Rd        <->  Delta Blvd      : 2 km
+  Gamma Rd        <->  Zeta Dr         : 4 km
+  Delta Blvd      <->  Epsilon Ln      : 1 km
+  Delta Blvd      <->  Zeta Dr         : 5 km
+  Epsilon Ln      <->  Zeta Dr         : 3 km
+
+[ALGORITHM SELECTION & SUITABILITY]
+  Stage                    Algorithm                 Justification
+  ----------------------------------------------------------------------------------------------
+  Phase 2 - Sorting        Merge Sort & Quick Sort   O(n log n) stable ordering by priority & deadline
+  Phase 2 - Box Filling    0-1 Knapsack DP           Exact optimal subset for indivisible parcels
+  Phase 3 - Shortest Path  Dijkstra (Min-Heap)       Optimal paths on non-negative road weights
+  Phase 3 - Route Tour     Nearest-Neighbour TSP     Fast heuristic for NP-hard multi-stop tour
+  Phase 4 - Benchmark      perf_counter + Tests      Verifies correctness & compares empirical scaling
+
+[INTEGRATION PIPELINE]
+  [Input Parcels + Road Graph]
+         |
+         v
+  [Phase 2a: Merge Sort / Quick Sort]  --> Orders by (priority, deadline, -value)
+         |
+         v
+  [Phase 2b: 0-1 Knapsack DP]          --> Selects max-value parcels <= capacity
+         |
+         v  (extract unique destination nodes of selected parcels)
+  [Phase 3: Dijkstra + NN-TSP]         --> Computes shortest paths & delivery tour
+         |
+         v
+  [Phase 4 & 5: Tests, Chart, Report]  --> Validates, benchmarks, summarizes
+
+[OK] Phase 1 complete.
+
+=================================================================
+  PHASE 2 - PACKAGE PRIORITIZATION & BOX FILLING
+  Dataset: Small Dataset (8 parcels)  |  Parcels: 8  |  Capacity: 10 kg
+=================================================================
+
+  Sorted Parcels (Merge Sort - Primary)
+  ID     Weight   Value    Deadline   Prio   Destination
+  ----------------------------------------------------------
+  P07    1        20       1          1      2 (Beta Ave)
+  P03    1        30       2          1      2 (Beta Ave)
+  P01    2        60       3          1      1 (Alpha St)
+  P05    2        50       4          2      3 (Gamma Rd)
+  P02    3        100      5          2      4 (Delta Blvd)
+  P08    3        90       7          2      5 (Epsilon Ln)
+  P06    5        150      6          3      6 (Zeta Dr)
+  P04    4        120      8          3      5 (Epsilon Ln)
+
+  Sorted Parcels (Quick Sort - Verification)
+  ID     Weight   Value    Deadline   Prio   Destination
+  ----------------------------------------------------------
+  P07    1        20       1          1      2 (Beta Ave)
+  P03    1        30       2          1      2 (Beta Ave)
+  P01    2        60       3          1      1 (Alpha St)
+  P05    2        50       4          2      3 (Gamma Rd)
+  P02    3        100      5          2      4 (Delta Blvd)
+  P08    3        90       7          2      5 (Epsilon Ln)
+  P06    5        150      6          3      6 (Zeta Dr)
+  P04    4        120      8          3      5 (Epsilon Ln)
+
+  Sorting consistency check (Merge Sort == Quick Sort): True
+
+  [KNAPSACK DP RESULT] (capacity = 10 kg)
+  Maximum value achievable : 310 pts
+  Total weight packed      : 10 / 10 kg (100.0% utilized)
+
+  Selected Parcels (Optimal Packing Plan)
+  ID     Weight   Value    Deadline   Prio   Destination
+  ----------------------------------------------------------
+  P01    2        60       3          1      1 (Alpha St)
+  P02    3        100      5          2      4 (Delta Blvd)
+  P06    5        150      6          3      6 (Zeta Dr)
+
+  Full 2-D DP Table (rows = items 0..8, cols = w 0..10):
+  Item\w |   0   1   2   3   4   5   6   7   8   9  10
+  ----------------------------------------------------
+  0(none)|   0   0   0   0   0   0   0   0   0   0   0
+  1(P07) |   0  20  20  20  20  20  20  20  20  20  20
+  2(P03) |   0  30  50  50  50  50  50  50  50  50  50
+  3(P01) |   0  30  60  90 110 110 110 110 110 110 110
+  4(P05) |   0  30  60  90 110 140 160 160 160 160 160
+  5(P02) |   0  30  60 100 130 160 190 210 240 260 260
+  6(P08) |   0  30  60 100 130 160 190 220 250 280 300
+  7(P06) |   0  30  60 100 130 160 190 220 250 280 310
+  8(P04) |   0  30  60 100 130 160 190 220 250 280 310
+
+[OK] Phase 2 complete.
+
+=================================================================
+  PHASE 3 - ROUTE MAKER AND GRAPH PROCESSING
+=================================================================
+
+  Graph Adjacency List:
+  Depot           -> Alpha St(4km), Beta Ave(2km), Gamma Rd(7km)
+  Alpha St        -> Depot(4km), Beta Ave(1km), Gamma Rd(5km), Delta Blvd(8km)
+  Beta Ave        -> Depot(2km), Alpha St(1km), Gamma Rd(3km), Epsilon Ln(6km)
+  Gamma Rd        -> Depot(7km), Alpha St(5km), Beta Ave(3km), Delta Blvd(2km), Zeta Dr(4km)
+  Delta Blvd      -> Alpha St(8km), Gamma Rd(2km), Epsilon Ln(1km), Zeta Dr(5km)
+  Epsilon Ln      -> Beta Ave(6km), Delta Blvd(1km), Zeta Dr(3km)
+  Zeta Dr         -> Gamma Rd(4km), Delta Blvd(5km), Epsilon Ln(3km)
+
+  Dijkstra Shortest Paths from 'Depot':
+  Destination        Distance     Path
+  ------------------------------------------------------------
+  Alpha St           3 km         Depot -> Beta Ave -> Alpha St
+  Beta Ave           2 km         Depot -> Beta Ave
+  Gamma Rd           5 km         Depot -> Beta Ave -> Gamma Rd
+  Delta Blvd         7 km         Depot -> Beta Ave -> Gamma Rd -> Delta Blvd
+  Epsilon Ln         8 km         Depot -> Beta Ave -> Epsilon Ln
+  Zeta Dr            9 km         Depot -> Beta Ave -> Gamma Rd -> Zeta Dr
+
+  TSP Target Stops (Selected Parcels' Destinations (from Phase 2)):
+  1 (Alpha St), 4 (Delta Blvd), 6 (Zeta Dr)
+
+  Nearest-Neighbour TSP Delivery Route:
+  Depot -> Alpha St -> Delta Blvd -> Zeta Dr -> Depot
+
+  Leg-by-Leg Shortest-Path Breakdown:
+  Leg                        Road Path (Dijkstra)                         Dist     Drop-Off
+  ----------------------------------------------------------------------------------------------
+  Depot -> Alpha St          Depot -> Beta Ave -> Alpha St                3     km  P01
+  Alpha St -> Delta Blvd     Alpha St -> Beta Ave -> Gamma Rd -> Delta Blvd 6     km  P02
+  Delta Blvd -> Zeta Dr      Delta Blvd -> Epsilon Ln -> Zeta Dr          4     km  P06
+  Zeta Dr -> Depot           Zeta Dr -> Gamma Rd -> Beta Ave -> Depot     9     km  Return to Depot
+
+  Total route distance : 22.0 km
+
+[OK] Phase 3 complete.
+
+=================================================================
+  PHASE 4 - PERFORMANCE TESTING AND OPTIMIZATION
+=================================================================
+
+  CORRECTNESS TEST SUITE
+  ----------------------------------------------------------
+  [PASS] Test 1: Merge Sort & Quick Sort order + edge cases
+  [PASS] Test 2: 0-1 Knapsack DP optimality (310 pts) & capacity bounds
+  [PASS] Test 3: Dijkstra shortest paths (0->1=3km, 0->4=7km, 0->6=9km)
+  [PASS] Test 4: Nearest-Neighbour TSP tour & empty-stop edge case
+  [PASS] Test 5: End-to-end integration (3 parcels -> 3 stops, 22.0 km)
+  All 5/5 correctness tests passed.
+
+  PARCEL-SCALING BENCHMARK (avg of 3 runs, fixed 7-node graph)
+  Size     MergeSort(ms)    QuickSort(ms)    Knapsack(ms)    Dijkstra(ms)   TSP-NN(ms)
+  --------------------------------------------------------------------------------
+  10       0.0126           0.0061           0.0222          0.0112         0.0761
+  50       0.1480           0.0832           0.1385          0.0149         0.0866
+  100      0.2396           0.1402           0.1610          0.0110         0.0579
+  500      1.4526           0.8994           0.7701          0.0104         0.0524
+  1000     3.3477           2.5472           1.4496          0.0108         0.0593
+
+  GRAPH-SCALING BENCHMARK (Dijkstra & TSP-NN as V grows)
+  Nodes(V)   Dijkstra(ms)     TSP-NN(ms)
+  ------------------------------------------
+  7          0.0078           0.0629
+  15         0.0218           0.2868
+  30         0.0346           1.0568
+  50         0.0502           2.4315
+
+  OPTIMIZATION COMMENTS & ANALYSIS
+
+  [Merge Sort]
+    O(n log n) guaranteed, stable. Preferred for priority/deadline tie preservation.
+
+  [Quick Sort]
+    O(n log n) avg; faster in practice due to in-place cache locality, but O(n^2) worst case. Randomized or median-of-3 pivot reduces skew.
+
+  [Knapsack DP]
+    O(n x W) pseudo-polynomial. Can reduce space from O(n x W) to O(W) if only value is needed, or use branch-and-bound for huge capacities.
+
+  [Dijkstra]
+    O((V+E) log V) with min-heap. On fixed V=7 graph, runtime stays ~0.02 ms; scales cleanly as V grows.
+
+  [TSP NN]
+    O(V^2 log V) when running Dijkstra at each step. Precomputing an all-pairs distance matrix + 2-opt local search avoids repeated Dijkstra calls and improves route.
+
+  [CHART] SVG chart saved -> runtime_chart.svg
+  [CHART] PNG chart saved -> runtime_chart.png (pure-Python fallback)
+
+[OK] Phase 4 complete.
+
+=================================================================
+  PHASE 5 - FINAL REPORT AND DEMONSTRATION
+=================================================================
+
+  PROJECT    : Mini-Courier Planner
+  STUDENT    : Anshuman Jha (Roll No: 2501010110)
+  COURSE     : Design & Analysis of Algorithms (ETCCDA302)
+  PROGRAMME  : B.Tech CSE & Specializations
+  FACULTY    : Dr. Shweta Agarwal
+  UNIVERSITY : K.R. Mangalam University, Gurugram, Haryana
+  LANGUAGE   : Python 3
+  ---------------------------------------------------------------
+  SYSTEM OVERVIEW
+  ---------------
+  The Mini-Courier Planner simulates an intelligent parcel delivery
+  system built in five integrated phases:
+
+    Phase 1 -> Problem design: attributes, graph, integration plan
+    Phase 2 -> Sorting + 0-1 Knapsack DP (parcel prioritization)
+    Phase 3 -> Dijkstra shortest paths + Nearest-Neighbour TSP route
+    Phase 4 -> Correctness tests & runtime benchmarking
+    Phase 5 -> Final consolidated report (this module)
+    
+  -- PHASE 2 RESULTS --
+  Input parcels          : 8
+  Van capacity           : 10 kg
+  Sorted by              : (priority ASC, deadline ASC, value DESC)
+  Top-3 priority parcels : P07(p=1,d=1), P03(p=1,d=2), P01(p=1,d=3)
+  Knapsack selection     : 3 parcels | 10/10 kg | 310 pts
+  Selected IDs           : P01, P02, P06
+
+  -- PHASE 3 RESULTS --
+  Delivery route : Depot -> Alpha St -> Delta Blvd -> Zeta Dr -> Depot
+  Total distance : 22.0 km
+  Stops visited  : 3 delivery points (start & end at Depot)
+
+  -- PHASE 4 RUNTIME SUMMARY --
+  Algorithm       n=10     n=50     n=100    n=500    n=1000 
+  -----------------------------------------------------------------
+  Merge Sort        0.013ms    0.148ms    0.240ms    1.453ms    3.348ms
+  Quick Sort        0.006ms    0.083ms    0.140ms    0.899ms    2.547ms
+  Knapsack DP       0.022ms    0.139ms    0.161ms    0.770ms    1.450ms
+  Dijkstra          0.011ms    0.015ms    0.011ms    0.010ms    0.011ms
+  TSP NN            0.076ms    0.087ms    0.058ms    0.052ms    0.059ms
+
+  -- COMPLEXITY ANALYSIS --
+  +-----------------+--------------------+--------------+
+  | Algorithm       | Time Complexity    | Space        |
+  +-----------------+--------------------+--------------+
+  | Merge Sort      | O(n log n)         | O(n)         |
+  | Quick Sort      | O(n log n) avg     | O(log n) avg |
+  | 0-1 Knapsack DP | O(n x W)           | O(n x W)     |
+  | Dijkstra        | O((V+E) log V)     | O(V)         |
+  | TSP NN approx   | O(V(V+E) log V)    | O(V)         |
+  +-----------------+--------------------+--------------+
+
+  -- RESULT EXPLANATION & CONCLUSIONS --
+  * Merge Sort is chosen as the primary sorter for O(n log n) worst-case
+    guarantees and stability; Quick Sort matches the output order and runs
+    faster in practice due to in-place cache locality.
+  * 0-1 Knapsack DP selects the exact maximum-value subset within the
+    10 kg van limit (e.g., P01+P02+P06 = 10 kg, 310 pts), outperforming
+    naive greedy-by-priority selection while breaking value ties in favour
+    of higher-priority parcels.
+  * Phase 3 routes the van strictly through the destinations required by
+    the selected parcels, using Dijkstra's shortest-path distances (e.g.,
+    1 -> 2 -> 3 -> 4 at 6 km instead of direct 8 km) before applying the
+    Nearest-Neighbour TSP heuristic.
+  * Phase 4 tests confirm all correctness invariants, while the runtime
+    charts (runtime_chart.png / runtime_chart.svg) show sorting and DP
+    growing with parcel count n while fixed-graph routing stays constant.
+
+  -- SUBMISSION CHECKLIST --
+  [OK] Source code       - all 7 Python files
+  [OK] Sample datasets   - data.py (small & large) + --input support
+  [OK] Documentation     - README.md + inline docstrings
+  [OK] Runtime charts    - runtime_chart.png & runtime_chart.svg
+  [OK] Correctness tests - automated assertions in phase4_performance.py
+    
+[OK] Phase 5 complete. Full report printed.
+
+=================================================================
+  All phases complete! Charts: runtime_chart.png & runtime_chart.svg
+=================================================================
+
